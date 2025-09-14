@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recipe Finder</title>
+<style>
+body {
+    margin: 0;
+    font-family: 'Arial', sans-serif;
+    /* Gradient overlay + subtle food pattern background */
+    background: 
+        linear-gradient(135deg, rgba(75,0,130,0.8), rgba(0,0,0,0.8)),
+        url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1950&q=80');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.container {
+    text-align: center;
+    background-color: rgba(0,0,0,0.7);
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 0 20px #8A2BE2;
+    width: 500px;
+    max-width: 100%;
+}
+
+h1 { 
+    margin-bottom: 20px; 
+    color: #E6E6FA; 
+}
+
+input { 
+    padding: 10px; 
+    width: 90%; 
+    border-radius: 8px; 
+    border: none; 
+    margin-bottom: 10px; 
+}
+
+#suggestions { 
+    text-align: left; 
+    margin-bottom: 15px; 
+}
+
+#suggestions div { 
+    padding: 5px; 
+    cursor: pointer; 
+}
+
+#suggestions div:hover { 
+    background-color: #DA70D6; 
+}
+
+button {
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    background-color: #8A2BE2;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover { 
+    background-color: #DA70D6; 
+}
+
+#recipeResult { 
+    margin-top: 20px; 
+    text-align: left; 
+    max-height: 400px; 
+    overflow-y: auto; 
+}
+
+h2 { 
+    color: #DA70D6; 
+}
+
+ul { 
+    padding-left: 20px; 
+}
+
+img.recipe-img { 
+    width: 100%; 
+    max-height: 180px; 
+    border-radius: 10px; 
+    margin-top: 10px; 
+    object-fit: cover; 
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Recipe Finder</h1>
+<input type="text" id="recipeInput" placeholder="Enter recipe name..." onkeyup="showSuggestions(this.value)">
+<div id="suggestions"></div>
+<button onclick="getRecipe()">Get Recipe</button>
+<div id="recipeResult"></div>
+</div>
+
+<script>
+const recipes = {
+    "pancakes": {ingredients:["1 cup flour","1 cup milk","1 egg","2 tbsp sugar","1 tsp baking powder","Pinch of salt"],process:"Mix all ingredients together. Heat a pan and pour a ladle of batter. Cook until bubbles form, flip and cook the other side. Serve hot.",image:"https://www.marthastewart.com/thmb/Vgb9cQSlegZz5fcoSbkkqyHPmHY=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/338185-basic-pancakes-09-00b18f8418fd4e52bb2050173d083d04.jpg"},
+    "omelette": {ingredients:["2 eggs","1 tbsp milk","Salt & pepper","1 tsp butter","Chopped vegetables (optional)"],process:"Beat eggs with milk, salt, and pepper. Heat butter in a pan. Pour the mixture and cook until set. Fold and serve.",image:"https://www.indianhealthyrecipes.com/wp-content/uploads/2024/06/egg-oats-omelette.jpg"},
+    "chocolate cake": {ingredients:["1 1/2 cups flour","1 cup sugar","1/4 cup cocoa powder","1 tsp baking soda","1/2 tsp salt","1 cup water","1/3 cup vegetable oil","1 tsp vanilla extract","1 tsp vinegar"],process:"Mix dry ingredients. Add wet ingredients and mix well. Pour into a greased pan. Bake at 175°C (350°F) for 30-35 minutes. Cool and serve.",image:"https://ichef.bbc.co.uk/ace/standard/1600/food/recipes/easy_chocolate_cake_31070_16x9.jpg.webp"},
+    "idly with peanut chutney": {ingredients:["2 cups idly batter","1/2 cup peanuts","1-2 green chilies","1 small piece ginger","Salt to taste","Tamarind small piece","Water as needed"],process:"Steam idlies using a steamer. For chutney, grind peanuts, green chilies, ginger, tamarind, and salt with water to a smooth paste. Serve hot with idly.",image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIV7PcbMONqD_XSSJLg6T5xiO5uY1ulaJRbA&s"},
+    "chicken biryani": {ingredients:["2 cups basmati rice","500g chicken pieces","1 cup yogurt","2 onions (fried)","2 tsp ginger-garlic paste","Biryani masala, salt, oil","Coriander & mint leaves"],process:"Marinate chicken with yogurt and spices. Cook rice 70% done. Layer chicken and rice in a pot, sprinkle fried onions, coriander, and mint. Cover and cook on low heat for 25 mins.",image:"https://t3.ftcdn.net/jpg/15/40/33/48/240_F_1540334874_RNb3qOzwQQrPjwXMaJP5xgwg1tpusdsI.jpg"},
+    "veg biryani": {ingredients:["2 cups basmati rice","Mixed vegetables (carrot, beans, peas)","1 cup yogurt","1 onion (fried)","Biryani masala, salt, oil","Coriander & mint leaves"],process:"Cook rice 70% done. Sauté vegetables with spices and yogurt. Layer rice and vegetables in a pot, sprinkle fried onion, coriander, and mint. Cook covered on low heat for 20-25 mins.",image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_rByug_8dQKYMJyO7pAqbAxhTdr4Qofe7Kg&s"},
+    "pasta": {ingredients:["200g pasta","2 tbsp olive oil","2 cloves garlic","1 cup tomato sauce","Salt, pepper, herbs","Grated cheese (optional)"],process:"Boil pasta until al dente. Heat oil, sauté garlic, add tomato sauce and seasonings. Toss pasta in the sauce. Serve with cheese if desired.",image:"https://s.lightorangebean.com/media/20240914160809/Spicy-Penne-Pasta_-done.png"},
+    "egg fried rice": {ingredients:["2 cups cooked rice","2 eggs","1 cup mixed vegetables","2 tbsp soy sauce","Salt, pepper, oil"],process:"Scramble eggs and keep aside. Sauté vegetables, add rice, soy sauce, and seasoning. Mix eggs back in. Cook 2-3 mins and serve hot.",image:"https://www.sharmispassions.com/wp-content/uploads/2013/04/EggFriedRice4-500x375.jpg"},
+    "tea": {ingredients:["1 cup water","1 cup milk","1 tsp tea leaves","Sugar to taste"],process:"Boil water and add tea leaves. Add milk and sugar, simmer 2-3 mins. Strain and serve hot.",image:"https://www.munatycooking.com/wp-content/uploads/2024/04/Three-glasses-filled-with-karak-chai.jpg"},
+    "coffee": {ingredients:["1 cup water","1 tsp coffee powder","Sugar to taste","Milk (optional)"],process:"Boil water, add coffee powder and sugar. Add milk if desired. Stir and serve hot.",image:"https://static.vecteezy.com/system/resources/thumbnails/023/513/862/small_2x/hot-coffee-cup-with-coffee-beans-wallpaper-coffee-photo.jpg"}
+};
+
+function getRecipe() {
+    const input = document.getElementById('recipeInput').value.trim().toLowerCase();
+    const resultDiv = document.getElementById('recipeResult');
+    if (recipes[input]) {
+        const recipe = recipes[input];
+        resultDiv.innerHTML = `
+            <h2>${capitalizeWords(input)}</h2>
+            <img src="${recipe.image}" alt="${input}" class="recipe-img">
+            <h3>Ingredients:</h3>
+            <ul>${recipe.ingredients.map(i=>`<li>${i}</li>`).join('')}</ul>
+            <h3>Making Process:</h3>
+            <p>${recipe.process}</p>
+        `;
+    } else {
+        resultDiv.innerHTML = `<p>Recipe not found. Try: ${Object.keys(recipes).map(r=>capitalizeWords(r)).join(", ")}</p>`;
+    }
+}
+
+function capitalizeWords(str){ 
+    return str.replace(/\b\w/g,c=>c.toUpperCase()); 
+}
+
+function showSuggestions(value){
+    const suggestionsDiv = document.getElementById('suggestions');
+    suggestionsDiv.innerHTML = "";
+    if(value.length === 0) return;
+    const matches = Object.keys(recipes).filter(r=>r.startsWith(value.toLowerCase()));
+    matches.forEach(match=>{
+        const div = document.createElement('div');
+        div.textContent = capitalizeWords(match);
+        div.onclick = ()=>{
+            document.getElementById('recipeInput').value = match;
+            suggestionsDiv.innerHTML="";
+        }
+        suggestionsDiv.appendChild(div);
+    });
+}
+</script>
+</body>
+</html>
